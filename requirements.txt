@@ -1,0 +1,2 @@
+# coder.py needs only Python 3.9 or newer: nothing to install.
+# The brain (serve.sh) installs vLLM by itself, into its own folder, the first time it runs.
