@@ -50,8 +50,19 @@ def yes(question, default=False):
     return default if not a else a.startswith('y')
 
 
+RUNPOD = 'https://api.runpod.ai/v2/%s/openai/v1'
+
+
 def make_brain(a):
-    return Brain(a.brain, a.model, temperature=a.temperature, effort=a.effort, most=a.most, wait=a.wait)
+    """The brain on this pod, at another address, or on RunPod's API (--runpod ENDPOINT: Phaethon-Code-Nyx, served
+    for you; the key comes from RUNPOD_API_KEY, or --key)."""
+    url, key = a.brain, a.key
+    if a.runpod:
+        url = RUNPOD % a.runpod.strip().strip('/')
+        key = key or os.environ.get('RUNPOD_API_KEY') or os.environ.get('PHAETHON_BRAIN_KEY')
+        if not key:
+            raise SystemExit('RunPod needs your API key: export RUNPOD_API_KEY=... (runpod.io: Settings, API Keys), or --key.')
+    return Brain(url, a.model, key=key, temperature=a.temperature, effort=a.effort, most=a.most, wait=a.wait)
 
 
 def make_box(a):
@@ -188,6 +199,9 @@ def main(argv=None):
     p.add_argument('--ask', action='store_true', help='ask before every command, whatever the box')
     p.add_argument('--yes', action='store_true', help='never ask before commands (even with no box)')
     p.add_argument('--brain', help='the brain\'s address (default %s)' % os.environ.get('PHAETHON_BRAIN_URL', 'http://127.0.0.1:8000/v1'))
+    p.add_argument('--runpod', metavar='ENDPOINT', help='use the brain on RunPod\'s API: your endpoint\'s id (Phaethon-Code-Nyx); '
+                   'the key comes from RUNPOD_API_KEY')
+    p.add_argument('--key', help='the brain\'s API key, if it has one (default PHAETHON_BRAIN_KEY)')
     p.add_argument('--model', help='which model on that server (default: the one it has)')
     p.add_argument('--effort', choices=('low', 'medium', 'high', 'xhigh'), help='how hard it thinks before answering (default: the model\'s own)')
     p.add_argument('--temperature', type=float)

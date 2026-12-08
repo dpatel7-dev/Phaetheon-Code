@@ -6,7 +6,9 @@
 #   bash serve.sh log      watch what it's doing (Ctrl+C to stop watching; it keeps running)
 #
 # On an A100 80 GB it runs the full model (bf16, about 54 GB); on an H100 or newer, Qwen's official FP8
-# version (about 28 GB, and faster). MODEL=... chooses another model, LEN=... another context length.
+# version (about 28 GB, and faster). MODEL=... chooses another model, LEN=... another context length,
+# UTIL=... how much of the GPU's memory it may take (0.92; less leaves room for training alongside it), and
+# LORA=folder puts Phaethon-Code-Nyx's learning on top (a LoRA adapter, served as "phaethon-code").
 set -uo pipefail
 cd "$(dirname "$0")"
 PORT="${PORT:-8000}"
@@ -67,8 +69,14 @@ if [ ! -x "$VENV/bin/vllm" ]; then
   uv pip install -q --python "$VENV/bin/python" "vllm>=0.17" --torch-backend=auto || exit 1
 fi
 
-ARGS=(serve "$MODEL" --host 127.0.0.1 --port "$PORT" --max-model-len "$LEN" --gpu-memory-utilization 0.92
+ARGS=(serve "$MODEL" --host 127.0.0.1 --port "$PORT" --max-model-len "$LEN" --gpu-memory-utilization "${UTIL:-0.92}"
       --enable-prefix-caching --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3)
+if [ -n "${LORA:-}" ]; then
+  if [ ! -f "$LORA/adapter_config.json" ]; then echo "LORA=$LORA isn't a LoRA adapter (it has no adapter_config.json)."; exit 1; fi
+  RANK=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['r'])" "$LORA/adapter_config.json")
+  ARGS+=(--enable-lora --max-lora-rank "$RANK" --lora-modules "phaethon-code=$LORA")
+  echo "With Phaethon-Code-Nyx's learning on top: $LORA (rank $RANK)"
+fi
 if [ "${1:-start}" = here ]; then exec "$VENV/bin/vllm" "${ARGS[@]}"; fi
 
 setsid nohup "$VENV/bin/vllm" "${ARGS[@]}" >"$LOG" 2>&1 < /dev/null &
