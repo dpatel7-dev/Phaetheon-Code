@@ -122,6 +122,14 @@ The pick: attempt 1 (it passes the tests and changes the fewest lines of the 2 t
    Then on RunPod, **Stop** the pod (it then only charges for the disk) or **Terminate** it (everything on
    it is deleted, and next time it downloads the model again).
 
+**Phaethon-Code-Nyx, without a pod.** Nyx's Phaethon Code learned from its own fixes that passed their tests.
+Once it's on RunPod's API (hyperion-model-training's `serve/README.md`, part 3), use it from your own computer,
+paying only for the seconds it works:
+```
+export RUNPOD_API_KEY=your-api-key
+python3 coder.py --runpod CODE_ENDPOINT_ID --project examples/shop --test "python3 -m unittest -q" "make the tests pass"
+```
+
 ## How it keeps your things safe
 
 - **It works on copies.** Every attempt gets its own copy of your project, in `runs/`. Your project only
@@ -156,6 +164,7 @@ The pick: attempt 1 (it passes the tests and changes the fewest lines of the 2 t
 | `--protect PATTERNS` | which files count as tests (`tests`, `none`, or your own, like `spec/*,*_check.py`) |
 | `--sandbox auto/bwrap/user/plain` | choose the box yourself |
 | `--ask` / `--yes` | ask before every command / never ask |
+| `--runpod ENDPOINT` | the brain on RunPod's API (a vLLM endpoint; the key from `RUNPOD_API_KEY`, or `--key`) |
 | `--brain URL`, `--model NAME` | another brain: anything that speaks the OpenAI chat API (Ollama, llama.cpp, SGLang, a hosted API). Put an API key in `PHAETHON_BRAIN_KEY`. |
 | `--context N` | the brain's context length in tokens (default 65536, the same as `serve.sh`) |
 | `--no-before`, `--no-family` | skip the test run before starting / leave out Kepler, Orion and Hermes |

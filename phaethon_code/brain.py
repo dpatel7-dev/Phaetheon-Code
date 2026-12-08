@@ -167,7 +167,8 @@ class Brain:
         ids = [m.get('id') for m in d.get('data', [])]
         if not ids:
             raise BrainError('the brain at %s has no model loaded' % self.url)
-        return ids[0]
+        # Phaethon-Code-Nyx's learning, when the server has it on top (serve.sh LORA=...), else the model itself
+        return next((i for i in ids if str(i).startswith('phaethon-code')), ids[0])
 
     def reply(self, messages, tools=None):
         body = {'model': self.model, 'messages': messages, 'max_tokens': self.most}
