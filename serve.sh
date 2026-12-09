@@ -69,7 +69,10 @@ if [ ! -x "$VENV/bin/vllm" ]; then
   uv pip install -q --python "$VENV/bin/python" "vllm>=0.17" --torch-backend=auto || exit 1
 fi
 
+# SEQS: requests at once. Qwen3.8 is part Mamba, and vLLM won't start if this is more than the Mamba cache holds (its
+# default, 1024, is: "max_num_seqs exceeds available Mamba cache blocks"). 128 is plenty for practice and teaching.
 ARGS=(serve "$MODEL" --host 127.0.0.1 --port "$PORT" --max-model-len "$LEN" --gpu-memory-utilization "${UTIL:-0.92}"
+      --max-num-seqs "${SEQS:-128}"
       --enable-prefix-caching --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3)
 if [ -n "${LORA:-}" ]; then
   if [ ! -f "$LORA/adapter_config.json" ]; then echo "LORA=$LORA isn't a LoRA adapter (it has no adapter_config.json)."; exit 1; fi
